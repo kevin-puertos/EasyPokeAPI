@@ -207,12 +207,13 @@ public class PokemonService implements IPokemonService {
 
     @Override
     public Pokemon pokemonByName(String pokemonName) {
-        if (!this.pokemonExistByName(pokemonName)) {
-            String json = pokeApiClient.getPokemonJsonByName(pokemonName);
-            this.loadPokemon(this.createPokemonLoadDto(json));
-        }
+        return pokemonRepository.findByName(pokemonName)//Si existe retorna el pokemon
+                .orElseGet(() -> {//Si no encuentra el Pokemon entonces el optional está vacio y se ejecuta este bloque sin la necesidad de consultar dos veces la base de datos
 
-        return this.getPokemonByName(pokemonName);
+                    String json = pokeApiClient.getPokemonJsonByName(pokemonName);
+                    this.loadPokemon(this.createPokemonLoadDto(json));
+                    return this.getPokemonByName(pokemonName);
+                });
     }
 
     @Override

@@ -1,13 +1,18 @@
 package io.github.kevin_puertos.EasyPokeAPI.pokemon;
 
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.Ability;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.AbilityDto;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.PokemonAbility;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.PokemonAbilityId;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.dto.PokemonViewDetailDto;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.movements.MovementDto;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.movements.MovementType;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.stats.Stats;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.stats.StatsDto;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.PokemonTypeId;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.PokemonTypes;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.Type;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.TypeDto;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,8 +28,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.intThat;
+import static org.mockito.Mockito.*;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -33,23 +38,29 @@ class PokemonServiceTest {
     @Mock
     private IPokemonRepository pokemonRepository;
 
+    @Mock
+    private IPokemonMapper pokemonMapper;
+
+
     @InjectMocks
     private PokemonService pokemonService;
 
 
     private Pokemon pokemonTest;
+    private PokemonViewDetailDto pokemonViewDetailTest;
 
     @BeforeEach
     void setUp() {
         pokemonTest = createFearowPokemon();
 
+        pokemonViewDetailTest = createFearowDetailDto();
 
 
     }
     //Se crea automáticamente para separar la logica y obtener las habilidades
     private static @NonNull Set<PokemonAbility> abilities(Pokemon pokemonTest) {
         Ability ability1 = new Ability("keen-eye","Whatever");
-        Ability ability2 = new Ability("sniper","sniper?");
+        Ability ability2 = new Ability("sniper","Strengthens critical hits to inflict 3× damage rather than 2×");
 
         Set<PokemonAbility> abilities = new HashSet<>();
 
@@ -96,11 +107,22 @@ class PokemonServiceTest {
     }
 
 
-    private PokemonViewDetailDto createPikachuDetailDto(){
 
 
+    private PokemonViewDetailDto createFearowDetailDto(){
+        TypeDto type1 = new TypeDto(1,"normal");
+        TypeDto type2 = new TypeDto(2,"flying");
 
-        PokemonViewDetailDto pikachu = new PokemonViewDetailDto();
+        AbilityDto ability1 = new AbilityDto("keen-eye",false,1,"Prevents accuracy from being lowered.");
+        AbilityDto ability2 = new AbilityDto("sniper",true,3,"Strengthens critical hits to inflict 3× damage rather than 2×");
+
+        MovementDto mov1 = new MovementDto(13L,"razor-wind", MovementType.SPECIAL,"Requires a turn to charge before attacking",0L,80L,10L,100L);
+
+        StatsDto stats = new StatsDto(65L,90L,40L,65L,61L,100L);
+
+        PokemonViewDetailDto fearowDetailDto = new PokemonViewDetailDto(22L,"fearow","https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/22.png",List.of(type1,type2),List.of(ability1,ability2),stats,List.of(mov1));
+
+        return  fearowDetailDto;
     }
 
 
@@ -167,7 +189,30 @@ class PokemonServiceTest {
     }
 
 
+    @Test
+    void viewPokemon_shouldReturnViewPokemon_whenExists() {
+        //Arrange
+        when(pokemonRepository.findByName("fearow")).thenReturn(Optional.of(pokemonTest));
+        when(pokemonMapper.pokemonToDetailDto(pokemonTest)).thenReturn(pokemonViewDetailTest);
 
 
+        //Act
+        PokemonViewDetailDto result = pokemonService.viewPokemon("fearow");
 
+
+        //Assert
+        assertAll(
+                () -> assertEquals(22L, result.id()),
+                () -> assertEquals("fearow", result.name()),
+                () -> assertEquals(2, result.types().size()),
+                () -> assertThat(result.types()) //Obtengo el set de result
+                        .hasSize(2)
+                        .extracting(TypeDto::typeName).containsExactlyInAnyOrder("normal","flying"),
+                () -> assertEquals(2, result.abilities().size()), //Se espera que el set de habilidades tenga 2
+                () -> assertEquals(100L, result.stats().getSpe()));
+
+
+        verify(pokemonRepository,times(1)).findByName("fearow");
+        verify(pokemonMapper,times(1)).pokemonToDetailDto(pokemonTest);
+    }
 }
