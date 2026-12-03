@@ -59,6 +59,7 @@ public class PokemonService implements IPokemonService {
         return pokemonRepository.findByName(name).orElseThrow(() -> new ResourceNotFound("Pokemon Not Found"));
     }
 
+    //Teasteado - Falta negativo
     @Override
     @Transactional
     public PokemonViewDetailDto viewPokemon(String pokemonName) {
@@ -67,7 +68,6 @@ public class PokemonService implements IPokemonService {
 
     @Override
     public StatsDto processStats(JsonNode root) {
-        //Estadisticas
 
         JsonNode stats = root.get("stats");
 
@@ -105,7 +105,7 @@ public class PokemonService implements IPokemonService {
 
     @Override
     public PokemonByType getPokemonByType(String type) {
-        //TODO CO
+
         String json = pokeApiClient.getTypeJson(type);
 
         JsonNode root = objectMapper.readTree(json);
@@ -135,12 +135,6 @@ public class PokemonService implements IPokemonService {
 
     @Override
     public ArrayList<PokemonSimpleDto> getAllPokemons() {
-
-        Pageable firstFiveTeen = PageRequest.of(0,50);
-
-
-
-
         return pokemonMapper.pokemonsToListSimple(pokemonRepository.findAll(Sort.by(Sort.Direction.ASC,"id")));
     }
 
@@ -186,6 +180,7 @@ public class PokemonService implements IPokemonService {
 
         return new PokemonLoadDto(id, name, imageUrl, typesDto, abilitiesDtos, statDtos, movementDtos);
     }
+
 
     @Override
     public void loadPokemon(PokemonLoadDto pokemon) {
