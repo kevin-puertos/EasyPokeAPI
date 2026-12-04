@@ -299,21 +299,24 @@ class PokemonServiceTest {
     @Test
     void getAllPokemons_shouldReturnListOfAllPokemons_whenExists(){
         //Arrange
-        List<PokemonSimpleDto> listSimple = new ArrayList<>();
-        listSimple.add(fearowSimpleDtoTest);
+        ArrayList<PokemonSimpleDto> listSimple = new ArrayList<>();
         listSimple.add(bulbasaurSimpleDtoTest);
+        listSimple.add(fearowSimpleDtoTest);
 
         List<Pokemon> listPokemon = List.of(bulbasaurPokemon,fearowPokemon);
 
-        when(pokemonRepository.findAll()).thenReturn(listPokemon);
-        when(pokemonMapper.pokemonsToListSimple(listPokemon)).thenReturn((ArrayList<PokemonSimpleDto>) listSimple);
+        when(pokemonRepository.findAll(Sort.by(Sort.Direction.ASC,"id"))).thenReturn(listPokemon);
+        when(pokemonMapper.pokemonsToListSimple(listPokemon)).thenReturn(listSimple);
 
         //Act
-        List<PokemonSimpleDto> result =  pokemonService.getAllPokemons();
+        ArrayList<PokemonSimpleDto> result =  pokemonService.getAllPokemons();
 
         //Assert
         assertThat(result).hasSize(2);
 
+        assertThat(result)
+                .usingRecursiveFieldByFieldElementComparator()
+                .containsExactly(bulbasaurSimpleDtoTest,fearowSimpleDtoTest);
 
 
         verify(pokemonRepository).findAll(Sort.by(Sort.Direction.ASC,"id"));
