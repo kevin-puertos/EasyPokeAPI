@@ -103,6 +103,7 @@ public class PokemonService implements IPokemonService {
         return statsDto;
     }
 
+    //Testeado - Falta test negativo
     @Override
     public PokemonByType getPokemonByType(String type) {
 
@@ -183,7 +184,7 @@ public class PokemonService implements IPokemonService {
 
 
     @Override
-    public void loadPokemon(PokemonLoadDto pokemon) {
+    public Pokemon loadPokemon(PokemonLoadDto pokemon) {
 
         Pokemon pokeToSave = new Pokemon();
 
@@ -196,14 +197,16 @@ public class PokemonService implements IPokemonService {
 
         pokeToSave.setStats(statsMapper.pokemonStats(pokemon.stats()));
         pokeToSave.getStats().setPokemon(pokeToSave);
-        pokemonRepository.save(pokeToSave);
+        return pokemonRepository.save(pokeToSave);
     }
 
 
+    //Testeado - Falta test negativo
     @Override
     public Pokemon pokemonByName(String pokemonName) {
         return pokemonRepository.findByName(pokemonName)//Si existe retorna el pokemon
-                .orElseGet(() -> {//Si no encuentra el Pokemon entonces el optional está vacio y se ejecuta este bloque sin la necesidad de consultar dos veces la base de datos
+                .orElseGet(() -> {
+                    //Si no encuentra el Pokemon entonces el optional está vacio y se ejecuta este bloque sin la necesidad de consultar dos veces la base de datos
 
                     String json = pokeApiClient.getPokemonJsonByName(pokemonName);
                     this.loadPokemon(this.createPokemonLoadDto(json));
@@ -213,14 +216,15 @@ public class PokemonService implements IPokemonService {
 
     @Override
     public PokemonViewDetailDto pokemonViewDetailDtoById(Long id) {
-        if (!this.pokemonExistById(id)) {
-            String json = pokeApiClient.getPokemonJsonById(id);
-            PokemonLoadDto poke = this.createPokemonLoadDto(json);
-            this.loadPokemon(poke);
-        }
 
-        return pokemonMapper.pokemonToDetailDto(this.getPokemonById(id));
+        return pokemonMapper.pokemonToDetailDto(pokemonRepository.findById(id)
+                .orElseGet( () ->{
+                    String json = pokeApiClient.getPokemonJsonById(id);
+                    PokemonLoadDto poke = this.createPokemonLoadDto(json);
+                    return this.loadPokemon(poke);
+                })
 
+        );
     }
 
     @Override
@@ -238,11 +242,17 @@ public class PokemonService implements IPokemonService {
 
     @Override
     public PokemonSimpleDto viewSimplePokemonByid(Long id) {
-        if (!this.pokemonExistById(id)) {
-            String json = pokeApiClient.getPokemonJsonById(id);
-            this.loadPokemon(this.createPokemonLoadDto(json));
-        }
-
-        return pokemonMapper.pokemonToSimpleDto(this.getPokemonById(id));
+        Pokemon pokemon = pokemonRepository.findById(id)
+                .orElseGet(() -> {
+                    String json = pokeApiClient.getPokemonJsonById(id);
+                    PokemonLoadDto pokeToLoad = createPokemonLoadDto(json);
+                    return this.loadPokemon(pokeToLoad);
+                });
+        return pokemonMapper.pokemonToSimpleDto(pokemon);
     }
+
+
+
+
+
 }

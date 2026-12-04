@@ -24,7 +24,7 @@ public interface IPokemonService {
     PokemonLoadDto createPokemonLoadDto(String json);
     Pokemon getPokemonById(Long id);
     Pokemon getPokemonByName(String name);
-    void  loadPokemon(PokemonLoadDto pokemon);
+    Pokemon  loadPokemon(PokemonLoadDto pokemon);
     void loadAllPokemons();
     Pokemon pokemonByName(String pokemonName);
     StatsDto processStats(JsonNode root);

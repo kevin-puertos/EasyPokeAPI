@@ -204,10 +204,6 @@ class PokemonServiceTest {
     }
 
 
-
-
-
-
     @Test
     void pokemonExistByName_shouldReturnTrue_whenExists() {
         // Arrange: el repositorio devuelve el Optional con Fearow
@@ -238,7 +234,6 @@ class PokemonServiceTest {
 
     @Test
     void pokemonExistById_shouldReturnFalse_whenDoesNotExist(){
-
     }
 
     @Test
@@ -267,7 +262,6 @@ class PokemonServiceTest {
         verify(pokemonRepository).findByName("fearow");
 
     }
-
 
     @Test
     void viewPokemon_shouldReturnViewPokemon_whenExists() {
@@ -326,6 +320,17 @@ class PokemonServiceTest {
 
     }
 
+    @Test
+    void pokemonByName_shouldReturnPokemon_whenExists(){
+        //Arrange
+        when(pokemonRepository.findByName("fearow")).thenReturn(Optional.of(fearowPokemon));
+
+        //Act
+        pokemonService.pokemonByName("fearow");
+
+        //Assert
+        verify(pokemonRepository).findByName("fearow");
+    }
 
 
 }
