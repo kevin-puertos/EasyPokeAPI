@@ -18,9 +18,6 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -231,12 +228,13 @@ public class PokemonService implements IPokemonService {
     @Transactional
     public PokemonSimpleDto viewSimplePokemonByName(String pokemonName) {
 
-        if (!this.pokemonExistByName(pokemonName)) {
-            Pokemon poke = pokemonByName(pokemonName);
-            return pokemonMapper.pokemonToSimpleDto(poke);
-        }
-
-        return pokemonMapper.pokemonToSimpleDto(this.getPokemonByName(pokemonName));
+        Pokemon pokemon = pokemonRepository.findByName(pokemonName)
+                .orElseGet(() -> {
+                    String json = pokeApiClient.getPokemonJsonByName(pokemonName);
+                    PokemonLoadDto pokeToLoad = createPokemonLoadDto(json);
+                    return this.loadPokemon(pokeToLoad);
+                });
+        return pokemonMapper.pokemonToSimpleDto(pokemon);
     }
 
 
