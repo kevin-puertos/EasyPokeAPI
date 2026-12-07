@@ -341,32 +341,6 @@ class PokemonServiceTest {
 
     }
 
-    @Test
-    void pokemonViewDetailDtoByName_shouldReturnViewPokemon_whenExists() {
-        //Arrange
-        when(pokemonRepository.findByName("fearow")).thenReturn(Optional.of(fearowPokemon));
-        when(pokemonMapper.pokemonToDetailDto(fearowPokemon)).thenReturn(fearowDetailDtoTest);
-
-
-        //Act
-        PokemonViewDetailDto result = pokemonService.pokemonViewDetailDtoByName("fearow");
-
-
-        //Assert
-        assertAll(
-                () -> assertEquals(22L, result.id()),
-                () -> assertEquals("fearow", result.name()),
-                () -> assertEquals(2, result.types().size()),
-                () -> assertThat(result.types()) //Obtengo el set de result
-                        .hasSize(2)
-                        .extracting(TypeDto::typeName).containsExactlyInAnyOrder("normal","flying"),
-                () -> assertEquals(2, result.abilities().size()), //Se espera que el set de habilidades tenga 2
-                () -> assertEquals(100L, result.stats().getSpe()));
-
-
-        verify(pokemonRepository,times(1)).findByName("fearow");
-        verify(pokemonMapper,times(1)).pokemonToDetailDto(fearowPokemon);
-    }
 
     @Test
     void getAllPokemons_shouldReturnListOfAllPokemons_whenExists(){
@@ -398,17 +372,128 @@ class PokemonServiceTest {
 
     }
 
+
+
+
+
     @Test
-    void pokemonViewDetailDtoByName_shouldReturnPokemon_whenExists(){
+    void pokemonViewDetailDtoById_shouldReturnViewPokemon_whenExists(){
         //Arrange
-        when(pokemonRepository.findByName("fearow")).thenReturn(Optional.of(fearowPokemon));
+        when(pokemonRepository.findById(22L)).thenReturn(Optional.of(fearowPokemon));
+        when(pokemonMapper.pokemonToDetailDto(fearowPokemon)).thenReturn(fearowDetailDtoTest);
+
 
         //Act
-        pokemonService.pokemonViewDetailDtoByName("fearow");
+        PokemonViewDetailDto result = pokemonService.pokemonViewDetailDtoById(22L);
+
 
         //Assert
-        verify(pokemonRepository).findByName("fearow");
+        assertAll(
+                () -> assertEquals(22L, result.id()),
+                () -> assertEquals("fearow", result.name()),
+                () -> assertEquals(2, result.types().size()),
+                () -> assertThat(result.types()) //Obtengo el set de result
+                        .hasSize(2)
+                        .extracting(TypeDto::typeName).containsExactlyInAnyOrder("normal","flying"),
+                () -> assertEquals(2, result.abilities().size()), //Se espera que el set de habilidades tenga 2
+                () -> assertEquals(100L, result.stats().getSpe()));
+
+
+        verify(pokemonRepository,times(1)).findById(22L);
+        verify(pokemonMapper,times(1)).pokemonToDetailDto(fearowPokemon);
     }
+
+    @Test
+    void pokemonViewDetailDtoById_shouldReturnPokemonSimpleDto_and_call_PokeApiClient_whenPokemonNotExists() throws IOException {
+
+        // Arrange
+        when(pokemonRepository.findById(1L))
+                .thenReturn(Optional.empty());
+
+        when(pokeApiClient.getPokemonJsonById(1L))
+                .thenReturn(loadBulbasaurJson());
+
+        when(statsMapper.pokemonStats(any()))
+                .thenReturn(new Stats(bulbasaurPokemon,45L,49L,49L,65L,65L,45L));
+
+        when(pokemonRepository.save(any(Pokemon.class)))
+                .thenReturn(bulbasaurPokemon);
+
+        when(pokemonMapper.pokemonToDetailDto(any(Pokemon.class)))
+                .thenReturn(bulbasaurDetailDtoTest);
+
+        // Act
+        PokemonViewDetailDto result = pokemonService.pokemonViewDetailDtoById(1L);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(bulbasaurDetailDtoTest, result);
+
+        verify(pokemonRepository).findById(1L);
+        verify(pokeApiClient).getPokemonJsonById(1L);
+        verify(pokemonRepository).save(any(Pokemon.class));
+        verify(pokemonMapper).pokemonToDetailDto(any(Pokemon.class));
+    }
+
+    @Test
+    void pokemonViewDetailDtoByName_shouldReturnViewPokemon_whenExists() {
+        //Arrange
+        when(pokemonRepository.findByName("fearow")).thenReturn(Optional.of(fearowPokemon));
+        when(pokemonMapper.pokemonToDetailDto(fearowPokemon)).thenReturn(fearowDetailDtoTest);
+
+
+        //Act
+        PokemonViewDetailDto result = pokemonService.pokemonViewDetailDtoByName("fearow");
+
+
+        //Assert
+        assertAll(
+                () -> assertEquals(22L, result.id()),
+                () -> assertEquals("fearow", result.name()),
+                () -> assertEquals(2, result.types().size()),
+                () -> assertThat(result.types()) //Obtengo el set de result
+                        .hasSize(2)
+                        .extracting(TypeDto::typeName).containsExactlyInAnyOrder("normal","flying"),
+                () -> assertEquals(2, result.abilities().size()), //Se espera que el set de habilidades tenga 2
+                () -> assertEquals(100L, result.stats().getSpe()));
+
+
+        verify(pokemonRepository,times(1)).findByName("fearow");
+        verify(pokemonMapper,times(1)).pokemonToDetailDto(fearowPokemon);
+    }
+
+    @Test
+    void pokemonViewDetailDtoByName_shouldReturnPokemonSimpleDto_and_call_PokeApiClient_whenPokemonNotExists() throws IOException {
+        //Arrange
+        when(pokemonRepository.findByName("bulbasaur"))
+                .thenReturn(Optional.empty());
+
+        when(pokeApiClient.getPokemonJsonByName("bulbasaur"))
+                .thenReturn(loadBulbasaurJson());
+
+        when(statsMapper.pokemonStats(any(StatsDto.class)))
+                .thenReturn(new Stats(bulbasaurPokemon,45L,49L,49L,65L,65L,45L));
+
+        when(pokemonRepository.save(any(Pokemon.class)))
+                .thenReturn(bulbasaurPokemon);
+
+        when(pokemonMapper.pokemonToDetailDto(any(Pokemon.class)))
+                .thenReturn(bulbasaurDetailDtoTest);
+
+        //Act
+        PokemonViewDetailDto result = pokemonService.pokemonViewDetailDtoByName("bulbasaur");
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(bulbasaurDetailDtoTest, result);
+
+        verify(pokemonRepository).findByName("bulbasaur");
+        verify(pokeApiClient).getPokemonJsonByName("bulbasaur");
+        verify(pokemonRepository).save(any(Pokemon.class));
+        verify(pokemonMapper).pokemonToDetailDto(any(Pokemon.class));
+    }
+
+
 
     @Test
     void viewSimplePokemonById_shouldReturnPokemonSimpleDto (){
@@ -457,4 +542,58 @@ class PokemonServiceTest {
         verify(pokemonRepository).save(any(Pokemon.class));
         verify(pokemonMapper).pokemonToSimpleDto(any(Pokemon.class));
     }
+
+
+
+
+
+    @Test
+    void viewSimplePokemonByName_shouldReturnPokemonSimpleDto (){
+
+        // Arrange
+        when(pokemonRepository.findByName("fearow")).thenReturn(Optional.of(fearowPokemon));
+        when(pokemonMapper.pokemonToSimpleDto(fearowPokemon)).thenReturn(fearowSimpleDtoTest);
+
+        //Act
+        pokemonService.viewSimplePokemonByName("fearow");
+
+        //Assert
+        verify(pokemonRepository).findByName("fearow");
+        verify(pokemonMapper).pokemonToSimpleDto(fearowPokemon);
+
+    }
+
+    @Test
+    void viewSimplePokemonByName_shouldReturnPokemonSimpleDto_and_call_PokeApiClient_whenPokemonNotExists() throws IOException {
+
+        // Arrange
+        when(pokemonRepository.findByName("bulbasaur"))
+                .thenReturn(Optional.empty());
+
+        when(pokeApiClient.getPokemonJsonByName("bulbasaur"))
+                .thenReturn(loadBulbasaurJson());
+
+        when(statsMapper.pokemonStats(any()))
+                .thenReturn(new Stats(bulbasaurPokemon,45L,49L,49L,65L,65L,45L));
+
+        when(pokemonRepository.save(any(Pokemon.class)))
+                .thenReturn(bulbasaurPokemon);
+
+        when(pokemonMapper.pokemonToSimpleDto(any(Pokemon.class)))
+                .thenReturn(bulbasaurSimpleDtoTest);
+
+        // Act
+        PokemonSimpleDto result = pokemonService.viewSimplePokemonByName("bulbasaur");
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(bulbasaurSimpleDtoTest, result);
+
+        verify(pokemonRepository).findByName("bulbasaur");
+        verify(pokeApiClient).getPokemonJsonByName("bulbasaur");
+        verify(pokemonRepository).save(any(Pokemon.class));
+        verify(pokemonMapper).pokemonToSimpleDto(any(Pokemon.class));
+    }
+
+
 }
