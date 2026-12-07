@@ -49,9 +49,10 @@ public class PokemonController {
             @ApiResponse(responseCode = "200", description = "Datos detallados de el pokemón"),
             @ApiResponse(responseCode = "404", description = "Pokemón no encontrado")
     })
+
     @GetMapping("/detail/{namePokemon:[a-zA-Z-]+}")
     public PokemonViewDetailDto viewDetailPokemonByName(@PathVariable String namePokemon) {
-        return pokemonService.viewPokemon(namePokemon);
+        return pokemonService.pokemonViewDetailDtoByName(namePokemon);
     }
 
     @Operation(summary = "Obtener un Pokemón por su ID", description = "Obtener un pokemón por su ID con los datos detallados")

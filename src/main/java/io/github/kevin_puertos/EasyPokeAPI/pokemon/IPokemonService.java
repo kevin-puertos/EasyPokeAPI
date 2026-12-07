@@ -14,19 +14,21 @@ public interface IPokemonService {
     PokemonSimpleDto viewSimplePokemonByName(String pokemonName);
     PokemonSimpleDto viewSimplePokemonByid (Long id);
     PokemonViewDetailDto pokemonViewDetailDtoById(Long id);
-    PokemonViewDetailDto viewPokemon(String pokemonName);
+    PokemonViewDetailDto pokemonViewDetailDtoByName(String pokemonName);
+
     PokemonByType getPokemonByType(String type);
     ArrayList<PokemonSimpleDto> getAllPokemons();
 
     //Funciones Auxiliares
     Boolean pokemonExistByName(String pokemonName);
     Boolean pokemonExistById(Long Id);
+
     PokemonLoadDto createPokemonLoadDto(String json);
-    Pokemon getPokemonById(Long id);
+
     Pokemon getPokemonByName(String name);
-    void  loadPokemon(PokemonLoadDto pokemon);
+    Pokemon  loadPokemon(PokemonLoadDto pokemon);
+
     void loadAllPokemons();
-    Pokemon pokemonByName(String pokemonName);
     StatsDto processStats(JsonNode root);
 
 }
