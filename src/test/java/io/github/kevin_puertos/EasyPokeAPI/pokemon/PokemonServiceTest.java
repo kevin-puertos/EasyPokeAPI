@@ -12,6 +12,7 @@ import io.github.kevin_puertos.EasyPokeAPI.pokemon.stats.IStatsMapper;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.stats.Stats;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.stats.StatsDto;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.*;
+import org.hibernate.mapping.Any;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -284,35 +285,57 @@ class PokemonServiceTest {
 
     @Test
     void pokemonExistByName_shouldReturnTrue_whenExists() {
-        // Arrange: el repositorio devuelve el Optional con Fearow
-        // when() siempre se aplica a las dependencias de la clase que estamos probando, nunca a la misma clase
-        when(pokemonRepository.findById(22L).isPresent()).thenReturn(true);
+        // Arrange:
+        when(pokemonRepository.findByName(anyString())).thenReturn(Optional.of(fearowPokemon));
 
-        // Act : Se ejecuta el método real
+        // Act
         boolean exists = pokemonService.pokemonExistByName("fearow");
 
-        // Assert : Se verifica el resultado e interacción
+        // Assert
         assertTrue(exists);
+        verify(pokemonRepository).findByName("fearow");
+    }
+    @Test
+    void pokemonExistByName_shouldReturnFalse_whenNotExists() {
+        // Arrange:
+        when(pokemonRepository.findByName(anyString())).thenReturn(Optional.empty());
+
+        // Act
+        boolean exists = pokemonService.pokemonExistByName("fearow");
+
+        // Assert
+        assertFalse(exists);
         verify(pokemonRepository).findByName("fearow");
     }
 
     @Test
     void pokemonExistById_shouldReturnTrue_whenExists() {
 
-        // Arrange: el repositorio devuelve el Optional con Fearow
-        when(pokemonRepository.findByName("fearow").isPresent()).thenReturn(true);
+        // Arrange
+        when(pokemonRepository.findById(anyLong())).thenReturn(Optional.of(fearowPokemon));
 
-        // Act : Se ejecuta el método real
+        // Act
         boolean exists = pokemonService.pokemonExistById(22L);
 
-        // Assert : Se verifica el resultado e interacción
+        // Assert
         assertTrue(exists);
         verify(pokemonRepository).findById(22L);
     }
 
     @Test
     void pokemonExistById_shouldReturnFalse_whenDoesNotExist(){
+        // Arrange
+        when(pokemonRepository.findById(anyLong())).thenReturn(Optional.empty());
+
+        // Act
+        boolean exists = pokemonService.pokemonExistById(22L);
+
+        // Assert
+        assertFalse(exists);
+        verify(pokemonRepository).findById(22L);
     }
+
+
 
     @Test
     void getPokemonByName_shouldReturnPokemon_whenExists() {
@@ -371,8 +394,6 @@ class PokemonServiceTest {
 
 
     }
-
-
 
 
 
@@ -493,8 +514,6 @@ class PokemonServiceTest {
         verify(pokemonMapper).pokemonToDetailDto(any(Pokemon.class));
     }
 
-
-
     @Test
     void viewSimplePokemonById_shouldReturnPokemonSimpleDto (){
 
@@ -542,10 +561,6 @@ class PokemonServiceTest {
         verify(pokemonRepository).save(any(Pokemon.class));
         verify(pokemonMapper).pokemonToSimpleDto(any(Pokemon.class));
     }
-
-
-
-
 
     @Test
     void viewSimplePokemonByName_shouldReturnPokemonSimpleDto (){
