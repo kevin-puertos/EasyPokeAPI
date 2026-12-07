@@ -1,19 +1,17 @@
 package io.github.kevin_puertos.EasyPokeAPI.pokemon;
 
-import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.Ability;
-import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.AbilityDto;
-import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.PokemonAbility;
-import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.PokemonAbilityId;
+import io.github.kevin_puertos.EasyPokeAPI.client.service.IPokeApiClient;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.*;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.dto.PokemonLoadDto;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.dto.PokemonSimpleDto;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.dto.PokemonViewDetailDto;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.movements.IMovementService;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.movements.MovementDto;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.movements.MovementType;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.stats.IStatsMapper;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.stats.Stats;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.stats.StatsDto;
-import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.PokemonTypeId;
-import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.PokemonTypes;
-import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.Type;
-import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.TypeDto;
+import io.github.kevin_puertos.EasyPokeAPI.pokemon.type.*;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,9 +19,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.from;
@@ -39,8 +43,26 @@ class PokemonServiceTest {
     private IPokemonRepository pokemonRepository;
 
     @Mock
-    private IPokemonMapper pokemonMapper;
+    private  IPokemonMapper pokemonMapper ;
 
+    @Mock
+    private  IPokeApiClient pokeApiClient;
+
+    @Spy
+    private IMovementService movementService;
+
+    @Spy
+    private IAbilityService abilityService;
+
+    @Spy
+    private ITypeService typeService;
+
+    @Mock
+    private  IStatsMapper statsMapper;
+
+    //Para evitar errores se usa un objeto de ObjectMapper real, tambien se asume que funciona bien
+    @Spy
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMocks
     private PokemonService pokemonService;
@@ -53,6 +75,7 @@ class PokemonServiceTest {
     private Pokemon bulbasaurPokemon;
     private PokemonSimpleDto bulbasaurSimpleDtoTest;
     private PokemonViewDetailDto bulbasaurDetailDtoTest;
+    private PokemonLoadDto bulbasaurLoadDto;
 
     @BeforeEach
     void setUp() {
@@ -63,7 +86,10 @@ class PokemonServiceTest {
         bulbasaurSimpleDtoTest = createBulbasaurSimpleDto();
         bulbasaurDetailDtoTest = createBulbasaurDetailDto();
         bulbasaurPokemon = createBulbasaurPokemon();
+        bulbasaurLoadDto = createBulbasaurLoadDto();
     }
+
+
 
     private static @NonNull Set<PokemonAbility> abilities(Pokemon fearowPokemon) {
         Ability ability1 = new Ability("keen-eye","Whatever");
@@ -87,6 +113,16 @@ class PokemonServiceTest {
 
         PokemonAbility pokemonAbility1 = new PokemonAbility(new PokemonAbilityId(1L,1,false,"overgrow"), bulbasaurTest,ability1);
         PokemonAbility pokemonAbility2 = new PokemonAbility(new PokemonAbilityId(1L,3,true,"chlorophyll"), bulbasaurTest,ability2);
+        abilities.add(pokemonAbility1);
+        abilities.add(pokemonAbility2);
+        return abilities;
+    }
+    private static @NonNull List<AbilityDto> abilitiesBulbasaurList (Pokemon bulbasaurTest){
+
+        List<AbilityDto> abilities = new ArrayList<>();
+
+        AbilityDto pokemonAbility1 = new AbilityDto("overgrow",false,1,"descritpion example ability1");
+        AbilityDto pokemonAbility2 = new AbilityDto("chlorophyll",true,3,"descritpion example ability2");
         abilities.add(pokemonAbility1);
         abilities.add(pokemonAbility2);
         return abilities;
@@ -204,9 +240,47 @@ class PokemonServiceTest {
     }
 
 
+    private String loadBulbasaurJson() throws IOException {
+
+        try (InputStream input = getClass()
+                .getResourceAsStream("/pokemon/bulbasaur.json")) {
+
+            return new String(
+                    Objects.requireNonNull(input).readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
+        }
+    }
+
+    private PokemonLoadDto createBulbasaurLoadDto(){
+        //Crear  datos para los tests
+
+        //Pokemon 1°
+
+
+        //Types
+        List<TypeDto> pokemonTypes = new ArrayList<>();
+
+        TypeDto type1 = new TypeDto(1,"grass");
+        TypeDto type2 = new TypeDto(2,"poison");
+
+        pokemonTypes.add(type1);
+        pokemonTypes.add(type2);
+
+        //Abilities
+        List<AbilityDto> abilities = abilitiesBulbasaurList(bulbasaurPokemon);
 
 
 
+        return new PokemonLoadDto(
+                1L,
+                "bulbasaur",
+                "",
+                pokemonTypes,
+                abilities,
+                new StatsDto(45L,49L,49L,65L,65L,45L),
+                List.of());
+    }
 
     @Test
     void pokemonExistByName_shouldReturnTrue_whenExists() {
@@ -238,7 +312,6 @@ class PokemonServiceTest {
 
     @Test
     void pokemonExistById_shouldReturnFalse_whenDoesNotExist(){
-
     }
 
     @Test
@@ -267,7 +340,6 @@ class PokemonServiceTest {
         verify(pokemonRepository).findByName("fearow");
 
     }
-
 
     @Test
     void viewPokemon_shouldReturnViewPokemon_whenExists() {
@@ -326,6 +398,63 @@ class PokemonServiceTest {
 
     }
 
+    @Test
+    void pokemonViewDetailDtoByName_shouldReturnPokemon_whenExists(){
+        //Arrange
+        when(pokemonRepository.findByName("fearow")).thenReturn(Optional.of(fearowPokemon));
 
+        //Act
+        pokemonService.pokemonViewDetailDtoByName("fearow");
 
+        //Assert
+        verify(pokemonRepository).findByName("fearow");
+    }
+
+    @Test
+    void viewSimplePokemonById_shouldReturnPokemonSimpleDto (){
+
+        // Arrange
+        when(pokemonRepository.findById(22L)).thenReturn(Optional.of(fearowPokemon));
+        when(pokemonMapper.pokemonToSimpleDto(fearowPokemon)).thenReturn(fearowSimpleDtoTest);
+
+        //Act
+        pokemonService.viewSimplePokemonByid(22L);
+
+        //Assert
+        verify(pokemonRepository).findById(22L);
+        verify(pokemonMapper).pokemonToSimpleDto(fearowPokemon);
+
+    }
+
+    @Test
+    void viewSimplePokemonById_shouldReturnPokemonSimpleDto_and_call_PokeApiClient_whenPokemonNotExists() throws IOException {
+
+        // Arrange
+        when(pokemonRepository.findById(1L))
+                .thenReturn(Optional.empty());
+
+        when(pokeApiClient.getPokemonJsonById(1L))
+                .thenReturn(loadBulbasaurJson());
+
+        when(statsMapper.pokemonStats(any()))
+                .thenReturn(new Stats(bulbasaurPokemon,45L,49L,49L,65L,65L,45L));
+
+        when(pokemonRepository.save(any(Pokemon.class)))
+                .thenReturn(bulbasaurPokemon);
+
+        when(pokemonMapper.pokemonToSimpleDto(any(Pokemon.class)))
+                .thenReturn(bulbasaurSimpleDtoTest);
+
+        // Act
+        PokemonSimpleDto result = pokemonService.viewSimplePokemonByid(1L);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(bulbasaurSimpleDtoTest, result);
+
+        verify(pokemonRepository).findById(1L);
+        verify(pokeApiClient).getPokemonJsonById(1L);
+        verify(pokemonRepository).save(any(Pokemon.class));
+        verify(pokemonMapper).pokemonToSimpleDto(any(Pokemon.class));
+    }
 }
