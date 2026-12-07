@@ -1,6 +1,7 @@
 package io.github.kevin_puertos.EasyPokeAPI.pokemon;
 
 import io.github.kevin_puertos.EasyPokeAPI.client.service.IPokeApiClient;
+import io.github.kevin_puertos.EasyPokeAPI.exception.exeptions.ResourceNotFound;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.*;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.dto.PokemonLoadDto;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.dto.PokemonSimpleDto;
@@ -310,7 +311,6 @@ class PokemonServiceTest {
 
     @Test
     void pokemonExistById_shouldReturnTrue_whenExists() {
-
         // Arrange
         when(pokemonRepository.findById(anyLong())).thenReturn(Optional.of(fearowPokemon));
 
@@ -363,6 +363,24 @@ class PokemonServiceTest {
         verify(pokemonRepository).findByName("fearow");
 
     }
+
+    @Test
+    void getPokemonByName_shouldRise404Error_whenPokemonNotExist(){
+        //Arrange
+        when(pokemonRepository.findByName(anyString())).thenReturn(Optional.empty());
+
+        //Act
+        ResourceNotFound exception = assertThrows(
+                ResourceNotFound.class,
+                () -> pokemonService.getPokemonByName("bulbasaur")
+        );
+
+        assertEquals("Pokemon Not Found",exception.getMessage());
+
+    }
+
+
+
 
 
     @Test
