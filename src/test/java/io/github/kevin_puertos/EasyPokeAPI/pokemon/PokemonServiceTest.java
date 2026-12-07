@@ -335,8 +335,6 @@ class PokemonServiceTest {
         verify(pokemonRepository).findById(22L);
     }
 
-
-
     @Test
     void getPokemonByName_shouldReturnPokemon_whenExists() {
         //Arrange
@@ -379,10 +377,6 @@ class PokemonServiceTest {
 
     }
 
-
-
-
-
     @Test
     void getAllPokemons_shouldReturnListOfAllPokemons_whenExists(){
         //Arrange
@@ -408,11 +402,20 @@ class PokemonServiceTest {
 
         verify(pokemonRepository).findAll(Sort.by(Sort.Direction.ASC,"id"));
         verify(pokemonMapper).pokemonsToListSimple(listPokemon);
-
-
-
     }
 
+    @Test
+    void getAllPokemons_shouldReturnaEmptyList_whenNotExistsPokemons(){
+        //Arrange
+        when(pokemonRepository.findAll(Sort.by(Sort.Direction.ASC,"id"))).thenReturn(new ArrayList<>());
+
+        //Act
+        ArrayList<PokemonSimpleDto> pokemonSimpleDtoArrayList = pokemonService.getAllPokemons();
+
+        //Assert
+        assertEquals(0,pokemonSimpleDtoArrayList.size());
+
+    }
 
 
     @Test
