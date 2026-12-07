@@ -342,14 +342,14 @@ class PokemonServiceTest {
     }
 
     @Test
-    void viewPokemon_shouldReturnViewPokemon_whenExists() {
+    void pokemonViewDetailDtoByName_shouldReturnViewPokemon_whenExists() {
         //Arrange
         when(pokemonRepository.findByName("fearow")).thenReturn(Optional.of(fearowPokemon));
         when(pokemonMapper.pokemonToDetailDto(fearowPokemon)).thenReturn(fearowDetailDtoTest);
 
 
         //Act
-        PokemonViewDetailDto result = pokemonService.viewPokemon("fearow");
+        PokemonViewDetailDto result = pokemonService.pokemonViewDetailDtoByName("fearow");
 
 
         //Assert
