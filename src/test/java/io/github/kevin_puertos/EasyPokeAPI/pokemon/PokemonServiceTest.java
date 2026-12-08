@@ -645,12 +645,26 @@ class PokemonServiceTest {
 
 
     @Test
-    void loadAllPokemons_shouldLoadAllPokemonInBd_whenNotExist(){
+    void loadAllPokemons_shouldLoadAllPokemonInBd_whenNotExist() throws IOException {
+        //Arrange
 
+        when(pokeApiClient.getAllPokemons()).thenReturn(loadPokeApiAllPokemonsJson());
 
+        when(pokemonRepository.findByName(anyString())).thenReturn(Optional.empty());
 
+        when(pokeApiClient.getPokemonJsonByName(anyString())).thenReturn(loadBulbasaurJson());
 
+        when(statsMapper.pokemonStats(any()))
+                .thenReturn(new Stats(bulbasaurPokemon,45L,49L,49L,65L,65L,45L));
 
+        //Act
+        pokemonService.loadAllPokemons();
+
+        //Assert
+        verify(pokeApiClient).getAllPokemons();
+        verify(pokemonRepository).findByName("bulbasaur");
+        verify(pokeApiClient).getPokemonJsonByName("bulbasaur");
+        verify(pokemonRepository).save(any(Pokemon.class));
     }
 
 
