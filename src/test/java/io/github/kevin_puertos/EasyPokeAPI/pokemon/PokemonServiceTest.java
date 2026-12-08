@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -50,13 +51,13 @@ class PokemonServiceTest {
     @Mock
     private  IPokeApiClient pokeApiClient;
 
-    @Spy
-    private IMovementService movementService;
+    @Mock
+    private IMovementService movementService ;
 
-    @Spy
+    @Mock
     private IAbilityService abilityService;
 
-    @Spy
+    @Mock
     private ITypeService typeService;
 
     @Mock
@@ -106,7 +107,6 @@ class PokemonServiceTest {
         return abilities;
     }
 
-
     private static @NonNull Set<PokemonAbility> abilitiesBulbasaur (Pokemon bulbasaurTest){
         Ability ability1 = new Ability("overgrow","descritpion example ability1");
         Ability ability2 = new Ability("chlorophyll","descritpion example ability1");
@@ -119,7 +119,8 @@ class PokemonServiceTest {
         abilities.add(pokemonAbility2);
         return abilities;
     }
-    private static @NonNull List<AbilityDto> abilitiesBulbasaurList (Pokemon bulbasaurTest){
+
+    private static @NonNull List<AbilityDto> abilitiesBulbasaurList (){
 
         List<AbilityDto> abilities = new ArrayList<>();
 
@@ -272,7 +273,6 @@ class PokemonServiceTest {
 
         //Pokemon 1°
 
-
         //Types
         List<TypeDto> pokemonTypes = new ArrayList<>();
 
@@ -283,7 +283,7 @@ class PokemonServiceTest {
         pokemonTypes.add(type2);
 
         //Abilities
-        List<AbilityDto> abilities = abilitiesBulbasaurList(bulbasaurPokemon);
+        List<AbilityDto> abilities = abilitiesBulbasaurList();
 
 
 
@@ -667,6 +667,40 @@ class PokemonServiceTest {
         verify(pokemonRepository).save(any(Pokemon.class));
     }
 
+    @Test
+    void createPokemonLoadDto_shouldReturnAPokemonLoadDto_whenDataIsValid() throws IOException {
+        //Arrange
+        List<TypeDto> pokemonTypes = new ArrayList<>();
 
+        TypeDto type1 = new TypeDto(1,"grass");
+        TypeDto type2 = new TypeDto(2,"poison");
+
+        pokemonTypes.add(type1);
+        pokemonTypes.add(type2);
+
+
+
+        when(abilityService.processAbilities(any(JsonNode.class))).thenReturn(abilitiesBulbasaurList());
+
+        when(typeService.processTypes(any(JsonNode.class))).thenReturn(pokemonTypes);
+
+        when(movementService.processMovements(any(JsonNode.class))).thenReturn(List.of(new MovementDto(13L,"razor-wind",MovementType.SPECIAL,"Requires a turn to charge before attacking.",0L,80L,10L,100L)));
+
+        //Act
+        PokemonLoadDto result = pokemonService.createPokemonLoadDto(loadBulbasaurJson());
+
+
+        //Assert
+        assertAll(
+                () -> assertEquals(1,result.id()),
+                () -> assertEquals("bulbasaur", result.name()),
+                () -> assertEquals(2, result.types().size()),
+                () -> assertThat(result.types())
+                        .hasSize(2)
+                        .extracting(TypeDto::typeName).containsExactlyInAnyOrder("grass","poison"),
+                () -> assertEquals(2, result.abilities().size()),
+                () -> assertEquals(45L, result.stats().getSpe()));
+
+    }
 
 }
