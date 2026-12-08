@@ -254,6 +254,19 @@ class PokemonServiceTest {
         }
     }
 
+    private String loadPokeApiAllPokemonsJson() throws IOException {
+
+        try (InputStream input = getClass()
+                .getResourceAsStream("/pokemon/pokeApiAllPokemons.json")) {
+
+            return new String(
+                    Objects.requireNonNull(input).readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
+        }
+    }
+
+
     private PokemonLoadDto createBulbasaurLoadDto(){
         //Crear  datos para los tests
 
@@ -416,8 +429,7 @@ class PokemonServiceTest {
         assertEquals(0,pokemonSimpleDtoArrayList.size());
 
     }
-
-
+    
     @Test
     void pokemonViewDetailDtoById_shouldReturnViewPokemon_whenExists(){
         //Arrange
@@ -630,6 +642,17 @@ class PokemonServiceTest {
         verify(pokemonRepository).save(any(Pokemon.class));
         verify(pokemonMapper).pokemonToSimpleDto(any(Pokemon.class));
     }
+
+
+    @Test
+    void loadAllPokemons_shouldLoadAllPokemonInBd_whenNotExist(){
+
+
+
+
+
+    }
+
 
 
 }
