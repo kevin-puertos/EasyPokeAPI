@@ -1,6 +1,8 @@
 package io.github.kevin_puertos.EasyPokeAPI.pokemon;
 
+import io.github.kevin_puertos.EasyPokeAPI.HelpersFunctions;
 import io.github.kevin_puertos.EasyPokeAPI.client.service.IPokeApiClient;
+import io.github.kevin_puertos.EasyPokeAPI.exception.exeptions.InvalidJSON;
 import io.github.kevin_puertos.EasyPokeAPI.exception.exeptions.ResourceNotFound;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.*;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.dto.PokemonLoadDto;
@@ -62,6 +64,9 @@ class PokemonServiceTest {
 
     @Mock
     private  IStatsMapper statsMapper;
+
+    @Spy
+    private HelpersFunctions helpersFunctions;
 
     //Para evitar errores se usa un objeto de ObjectMapper real, tambien se asume que funciona bien
     @Spy
@@ -254,6 +259,20 @@ class PokemonServiceTest {
             );
         }
     }
+
+    private String loadInvalidBulbasaurJson() throws IOException {
+
+        try (InputStream input = getClass()
+                .getResourceAsStream("/pokemon/invalidBulbasaur.json")) {
+
+            return new String(
+                    Objects.requireNonNull(input).readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
+        }
+    }
+
+
 
     private String loadPokeApiAllPokemonsJson() throws IOException {
 
@@ -703,4 +722,17 @@ class PokemonServiceTest {
 
     }
 
+    @Test
+    void createPokemonLoadDto_shouldReturnAnError_whenDataIsInvalid() throws IOException {
+
+        //Act
+        InvalidJSON exception = assertThrows(
+                InvalidJSON.class,
+                () -> pokemonService.createPokemonLoadDto(loadInvalidBulbasaurJson())
+        );
+
+        //Assert
+        assertEquals("The JSON is missing required fields: id, name, abilities",exception.getMessage());
+
+    }
 }
