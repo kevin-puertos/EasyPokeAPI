@@ -1,6 +1,9 @@
 package io.github.kevin_puertos.EasyPokeAPI.pokemon;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import io.github.kevin_puertos.EasyPokeAPI.HelpersFunctions;
 import io.github.kevin_puertos.EasyPokeAPI.client.service.IPokeApiClient;
+import io.github.kevin_puertos.EasyPokeAPI.exception.exeptions.InvalidJSON;
 import io.github.kevin_puertos.EasyPokeAPI.exception.exeptions.ResourceNotFound;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.AbilityDto;
 import io.github.kevin_puertos.EasyPokeAPI.pokemon.ability.IAbilityService;
@@ -34,23 +37,24 @@ public class PokemonService implements IPokemonService {
     private final ITypeService typeService;
     private final IMovementService movementService;
     private final IStatsMapper statsMapper;
+    private final HelpersFunctions helpersFunctions;
 
-    //Testeado - Falta negativo
+    //Testeado
     @Override
     public Boolean pokemonExistByName(String pokemonName) {
         return pokemonRepository.findByName(pokemonName).isPresent();
     }
-    //Testeado - Falta negativo    @Override
+    //Testeado
+    @Override
     public Boolean pokemonExistById(Long Id) {
         return pokemonRepository.findById(Id).isPresent();
     }
 
-    //Testeado - Falta negativo
+    //Testeado
     @Override
     public Pokemon getPokemonByName(String name) {
         return pokemonRepository.findByName(name).orElseThrow(() -> new ResourceNotFound("Pokemon Not Found"));
     }
-
 
     @Override
     public StatsDto processStats(JsonNode root) {
@@ -89,7 +93,7 @@ public class PokemonService implements IPokemonService {
         return statsDto;
     }
 
-    //Testeado - Falta test negativo
+    //Testeado
     @Override
     public PokemonByType getPokemonByType(String type) {
 
@@ -125,6 +129,8 @@ public class PokemonService implements IPokemonService {
         return pokemonMapper.pokemonsToListSimple(pokemonRepository.findAll(Sort.by(Sort.Direction.ASC,"id")));
     }
 
+
+    //Testeado
     @Override
     public void loadAllPokemons() {
     String json = pokeApiClient.getAllPokemons();
@@ -144,28 +150,46 @@ public class PokemonService implements IPokemonService {
         }
     }
 
-
     }
 
     @Override
     public PokemonLoadDto createPokemonLoadDto(String json) {
+        if (json == null || json.isBlank()) {
+            throw new InvalidJSON("JSON string cannot be null or empty");
+        }
 
         JsonNode root = objectMapper.readTree(json);
-        Long id = root.get("id").asLong();
 
-        String name = root.get("name").asString();
+        if (root == null || root.isMissingNode() || !root.isObject()) {
+            throw new InvalidJSON("Invalid or empty JSON object");
+        }
+
+        helpersFunctions.validateRequiredFields(
+                root,
+                "id",
+                "name",
+                "abilities",
+                "stats",
+                "types",
+                "moves",
+                "sprites.other.official-artwork.front_default"
+        );
+
+        Long id = root.path("id").asLong();
+        String name = root.path("name").asString();
+        String imageUrl = root.path("sprites")
+                .path("other")
+                .path("official-artwork")
+                .path("front_default")
+                .asString();
 
         List<AbilityDto> abilitiesDtos = abilityService.processAbilities(root);
-
         StatsDto statDtos = processStats(root);
-
-        String imageUrl = root.get("sprites").get("other").get("official-artwork").get("front_default").asString();
-
         List<TypeDto> typesDto = typeService.processTypes(root);
-
         List<MovementDto> movementDtos = movementService.processMovements(root);
 
         return new PokemonLoadDto(id, name, imageUrl, typesDto, abilitiesDtos, statDtos, movementDtos);
+
     }
 
 
@@ -185,7 +209,6 @@ public class PokemonService implements IPokemonService {
         pokeToSave.getStats().setPokemon(pokeToSave);
         return pokemonRepository.save(pokeToSave);
     }
-
 
 
     //Teasteado
